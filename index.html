@@ -1,433 +1,605 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>AI模型信息汇总</title>
+  <title>AI模型信息</title>
   <style>
-    :root {
-      --primary: #3066d3;
-      --success: #28a745;
-      --danger: #dc3545;
-      --warning: #ffc107;
-      --surface: #fff;
-      --surface-dark: #23272e;
-      --text: #222;
-      --text-muted: #666;
-      --table-header: #f8fafc;
-      --table-header-dark: #23272e;
-      --table-stripe: #f3f6fa;
-      --table-stripe-dark: #23272e;
-      --table-hover: #e7eefa;
-      --table-hover-dark: #323843;
-      --shadow: 0 2px 8px rgba(0,0,0,0.09);
-    }
-    @media (prefers-color-scheme: dark) {
-      html,body {
-        background: #181a1b !important;
-        color: #e3e3e3 !important;
-      }
-      header, section {
-        background: var(--surface-dark) !important;
-        color: #e3e3e3 !important;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-      }
-      table {
-        background: var(--surface-dark) !important;
-        color: #e3e3e3;
-      }
-      th {
-        background: var(--table-header-dark) !important;
-        color: #e3e3e3;
-      }
-      tr:nth-child(even) {
-        background: #23272e !important;
-      }
-      tr:hover {
-        background: var(--table-hover-dark) !important;
-      }
+    /* 原始基础样式（保留并在后面覆盖）*/
+    body{font-family:system-ui,sans-serif;line-height:1.6;margin:1rem;color:#333}
+    table{border-collapse:collapse;width:100%;margin:1rem 0}
+    th,td{border:1px solid #ddd;padding:0.5rem;text-align:left}
+    th{background:#f5f5f5}
+    details{margin:1rem 0}
+    summary{cursor:pointer;font-weight:bold}
+    .cost{white-space:nowrap}
+    a{color:#0066cc;text-decoration:none}
+    a:hover{text-decoration:underline}
+    a:target{background:#fffacd}
+    ul,ol{padding-left:1.5rem}
+    dl{display:grid;grid-template-columns:auto 1fr;gap:0.5rem 1rem}
+    dt{font-weight:bold}
+    dd{margin:0}
+
+    /* 增强样式 */
+    :root{
+      --bg:#f7f9fc;
+      --card:#ffffff;
+      --muted:#6b7280;
+      --accent:#2563eb;
+      --accent-2:#7c3aed;
+      --border:rgba(15,23,42,0.08);
+      --shadow: 0 6px 18px rgba(16,24,40,0.06);
+      --radius:10px;
+      --glass: rgba(255,255,255,0.6);
+      --zebra: #fbfcfe;
     }
 
-    body {
-      font-family: 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif;
-      margin: 0;
-      padding: 0;
-      background: var(--table-stripe);
-      color: var(--text);
-      min-height: 100vh;
+    @media (prefers-color-scheme: dark) {
+      :root{
+        --bg:#0b1220;
+        --card:#071127;
+        --muted:#9aa4b2;
+        --accent:#60a5fa;
+        --accent-2:#b084f5;
+        --border:rgba(255,255,255,0.06);
+        --shadow: 0 6px 18px rgba(2,6,23,0.7);
+        --glass: rgba(10,16,28,0.6);
+        --zebra: rgba(255,255,255,0.02);
+      }
+      body { color: #e6eef8; }
+      a { color: var(--accent); }
     }
-    header, section {
-      margin: 24px auto 20px auto;
-      background: var(--surface);
-      padding: 22px 20px 18px 20px;
-      border-radius: 12px;
+
+    html,body{
+      background: linear-gradient(180deg, rgba(124,58,237,0.03), transparent 30%), var(--bg);
+      min-height:100%;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    .page {
+      max-width:1100px;
+      margin:1.2rem auto;
+      padding:1.25rem;
+      background: linear-gradient(180deg, rgba(255,255,255,0.4), transparent 50%);
+      border-radius: var(--radius);
       box-shadow: var(--shadow);
-      max-width: 1100px;
-      transition: background 0.3s;
+      border: 1px solid var(--border);
+      backdrop-filter: blur(6px) saturate(120%);
     }
-    h1, h2 {
-      color: var(--primary);
-      margin-top: 0;
-      letter-spacing: 1px;
+
+    header h1 {
+      margin:0 0 0.5rem 0;
+      font-size:1.6rem;
+      letter-spacing:0.2px;
+      display:flex;
+      align-items:center;
+      gap:12px;
     }
-    h1 {
-      font-size: 2.1rem;
-      font-weight: 700;
-      margin-bottom: 8px;
+    header h1::before{
+      content:'🤖';
+      display:inline-block;
+      transform:translateY(1px);
     }
-    h2 {
-      font-size: 1.25rem;
-      margin-bottom: 12px;
-      font-weight: 600;
+
+    section {
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+      margin:1.1rem 0;
+      padding:0.9rem;
+      border-radius:8px;
+      border:1px solid transparent;
     }
-    header p {
-      color: var(--text-muted);
-      font-size: 0.98rem;
-      margin: 0;
+    section h2 {
+      margin:0 0 0.6rem 0;
+      font-size:1.05rem;
+      color:var(--accent-2);
     }
 
     /* Table container for horizontal scroll */
-    .table-container {
-      overflow-x: auto;
-      margin: 0 -20px 0 -20px;
-      padding: 0 0 4px 0;
+    .table-wrap {
+      overflow:auto;
+      border-radius:8px;
+      padding:8px;
+      background: linear-gradient(180deg, rgba(0,0,0,0.02), rgba(255,255,255,0.01));
     }
-    table {
-      width: 100%;
-      border-collapse: separate;
-      border-spacing: 0;
-      background: transparent;
-      min-width: 700px;
-      font-size: 0.98rem;
-      transition: background 0.3s;
+
+    table.enhanced {
+      width:100%;
+      border-collapse:separate;
+      border-spacing:0;
+      table-layout:fixed; /* needed for column-resize behavior using colgroup */
+      min-width: 720px;
+      transition: box-shadow .18s ease;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
     }
-    th, td {
-      padding: 11px 14px;
-      text-align: left;
-      border-bottom: 1px solid #e9e9e9;
-      vertical-align: top;
-      font-size: 0.99rem;
-      transition: background 0.2s;
+
+    table.enhanced thead th {
       position: relative;
-      background: none;
-      word-break: break-word;
-    }
-    th {
-      background: var(--table-header);
-      font-weight: 600;
-      color: #2852a3;
       user-select: none;
-      position: relative;
+      font-weight:600;
+      padding:0.75rem 0.9rem;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+      border-bottom:2px solid rgba(0,0,0,0.06);
+      color:inherit;
+      text-transform:none;
+      white-space:nowrap;
+      vertical-align:middle;
+    }
+
+    table.enhanced thead th.sortable {
       cursor: pointer;
-      transition: background 0.2s;
     }
-    th.sortable:hover, th.sorted-asc, th.sorted-desc {
-      background: #e7eefa;
-      color: var(--primary);
+
+    table.enhanced thead th:focus {
+      outline: 3px solid rgba(37,99,235,0.12);
+      z-index:3;
     }
-    th .resize-handle {
+
+    table.enhanced thead th::after{
+      content: '';
+      display:inline-block;
+      margin-left:8px;
+      width:0;
+      height:0;
+      vertical-align:middle;
+      opacity:0.85;
+      transition: transform .18s ease;
+    }
+    table.enhanced thead th.sort-asc::after{
+      content:'▲';
+      font-size:11px;
+      transform:translateY(-1px);
+    }
+    table.enhanced thead th.sort-desc::after{
+      content:'▼';
+      font-size:11px;
+      transform:translateY(-1px);
+    }
+
+    table.enhanced tbody td{
+      padding:0.7rem;
+      vertical-align:middle;
+      background:transparent;
+      border-top:1px solid var(--border);
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+
+    table.enhanced tbody tr {
+      transition: background-color .12s ease, transform .08s ease;
+    }
+    table.enhanced tbody tr:nth-child(odd) td {
+      background: var(--zebra);
+    }
+    table.enhanced tbody tr:hover td {
+      background: linear-gradient(90deg, rgba(37,99,235,0.04), rgba(124,58,237,0.02));
+      transform: translateY(-1px);
+    }
+
+    /* Resizer handle */
+    .resizer {
       position: absolute;
-      right: -5px;
+      right: 0;
       top: 0;
       width: 10px;
       height: 100%;
       cursor: col-resize;
-      z-index: 2;
-      opacity: 0.45;
-      transition: background 0.2s;
+      touch-action: none;
+      z-index: 4;
+      display:inline-block;
     }
-    th .resize-handle:hover {
-      background: #b9d3fa;
-      opacity: 1;
-    }
-    th.sorted-asc:after, th.sorted-desc:after {
-      content: '';
-      display: inline-block;
-      margin-left: 6px;
-      vertical-align: middle;
-      border: 6px solid transparent;
-    }
-    th.sorted-asc:after {
-      border-bottom: 7px solid var(--primary);
-    }
-    th.sorted-desc:after {
-      border-top: 7px solid var(--primary);
-    }
-    tr {
-      transition: background 0.13s;
-    }
-    tr:nth-child(even) {
-      background: var(--table-stripe);
-    }
-    tr:hover {
-      background: var(--table-hover);
-      transition: background 0.15s;
-    }
-    td ul {
-      margin: 0;
-      padding-left: 18px;
-    }
-    /* Responsive: vertical scroll for long tables on mobile */
-    @media (max-width: 800px) {
-      .table-container {
-        margin: 0 -8px 0 -8px;
-      }
-      table {
-        font-size: 0.97rem;
-        min-width: 600px;
-      }
-      th, td {
-        padding: 9px 8px;
-      }
-    }
-
-    a {
-      color: var(--primary);
-      text-decoration: none;
-      transition: color 0.2s;
-      word-break: break-all;
-    }
-    a:hover {
-      text-decoration: underline;
-      color: #184b9d;
-    }
-
-    .cost {
-      font-weight: 700;
-      color: #2e8b57;
-    }
-    .open-source-yes {
-      color: var(--success);
-      font-weight: 600;
-    }
-    .open-source-no {
-      color: var(--danger);
-      font-weight: 600;
-    }
-    .open-source-partial {
-      color: var(--warning);
-      font-weight: 600;
-    }
-    details {
-      margin-top: 10px;
-      font-size: 0.98rem;
-    }
-    summary {
-      cursor: pointer;
-      font-weight: 700;
-      color: var(--primary);
-      outline: none;
-      transition: color 0.2s;
-    }
-    summary:hover {
-      color: #184b9d;
-    }
-    details[open] summary {
-      color: var(--danger);
-    }
-
-    /* Custom scrollbar for table containers */
-    .table-container::-webkit-scrollbar {
-      height: 8px;
-      background: #e7eefa;
-      border-radius: 8px;
-    }
-    .table-container::-webkit-scrollbar-thumb {
-      background: #b9d3fa;
-      border-radius: 8px;
+    .resizer::after{
+      content:'';
+      display:block;
+      width:2px;
+      height:60%;
+      background: linear-gradient(180deg, rgba(0,0,0,0.12), rgba(0,0,0,0.06));
+      opacity:0.5;
+      margin:10% auto;
+      border-radius:2px;
     }
     @media (prefers-color-scheme: dark) {
-      .table-container::-webkit-scrollbar {
-        background: #23272e;
-      }
-      .table-container::-webkit-scrollbar-thumb {
-        background: #3d4d67;
+      .resizer::after{
+        background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
       }
     }
-    /* Animation for table row hover */
-    tr {
-      transition: background 0.16s cubic-bezier(.4,0,.2,1);
+
+    /* Footer */
+    footer p {
+      margin:0.6rem 0 0 0;
+      font-size:0.92rem;
+      color:var(--muted);
     }
+
+    /* Details & article styling */
+    details > div > article {
+      padding:0.6rem 0;
+      border-bottom:1px dashed rgba(0,0,0,0.04);
+    }
+    details summary {
+      font-size:1rem;
+      padding:0.5rem;
+      border-radius:6px;
+      background: linear-gradient(90deg, rgba(124,58,237,0.03), transparent);
+      border:1px solid transparent;
+    }
+
+    /* Accessibility focus outlines for interactive table headers */
+    .enhanced thead th:focus-visible{
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.14);
+    }
+
   </style>
 </head>
 <body>
-  <header>
-    <h1>AI模型信息汇总</h1>
-    <p>最后更新：2025-09-18</p>
-  </header>
-  <section>
-    <h2>模型详细信息</h2>
-    <div class="table-container">
-      <table>
-        <thead>
-          <tr>
-            <th>名称</th>
-            <th>是否开源</th>
-            <th>商用调用成本</th>
-            <th>性能评估</th>
-            <th>参考链接</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>OpenAI GPT-4o</td><td class="open-source-no">否</td><td class="cost">USD / 1M input tokens: $2.50；USD / 1M output tokens: $10.00</td><td><ul><li>多模态视觉理解</li><li>实时音频处理</li><li>128K上下文窗口</li><li>强化推理能力</li></ul></td><td><a href="https://openai.com/api/pricing/" target="_blank">链接</a></td></tr>
-          <tr><td>Google Gemini</td><td class="open-source-no">否</td><td class="cost">USD / 1M input tokens: $0.075；USD / 1M output tokens: $0.30</td><td><ul><li>原生多模态架构</li><li>长上下文支持</li><li>代码生成优化</li><li>工具调用能力</li></ul></td><td><a href="https://ai.google.dev/pricing" target="_blank">链接</a></td></tr>
-          <tr><td>xAI Grok</td><td class="open-source-no">否</td><td>-</td><td><ul><li>实时信息访问</li><li>幽默对话风格</li><li>长文本理解</li><li>多轮对话优化</li></ul></td><td><a href="https://x.ai/" target="_blank">链接</a></td></tr>
-          <tr><td>Anthropic Claude</td><td class="open-source-no">否</td><td class="cost">USD / 1M input tokens: $3.00；USD / 1M output tokens: $15.00</td><td><ul><li>宪法AI安全框架</li><li>200K上下文长度</li><li>工具使用能力</li><li>复杂推理任务</li></ul></td><td><a href="https://www.anthropic.com/pricing" target="_blank">链接</a></td></tr>
-          <tr><td>阿里 通义千问</td><td class="open-source-partial">部分</td><td>-</td><td><ul><li>中文优化</li><li>多模态理解</li><li>代码生成</li><li>企业级安全合规</li></ul></td><td><a href="https://tongyi.aliyun.com/" target="_blank">链接</a></td></tr>
-          <tr><td>智谱 GLM</td><td class="open-source-partial">部分</td><td>-</td><td><ul><li>中英双语能力</li><li>长文本处理</li><li>代码生成</li><li>多轮对话优化</li></ul></td><td><a href="https://open.bigmodel.cn/" target="_blank">链接</a></td></tr>
-          <tr><td>DeepSeek</td><td class="open-source-yes">是</td><td>-</td><td><ul><li>高效推理架构</li><li>长上下文支持</li><li>代码生成能力</li><li>开源可商用</li></ul></td><td><a href="https://github.com/deepseek-ai" target="_blank">链接</a></td></tr>
-          <tr><td>Meta Llama</td><td class="open-source-yes">是</td><td>-</td><td><ul><li>多语言支持</li><li>代码能力强化</li><li>安全对齐</li><li>开源生态完善</li></ul></td><td><a href="https://llama.meta.com/" target="_blank">链接</a></td></tr>
-          <tr><td>Microsoft Phi</td><td class="open-source-yes">是</td><td>-</td><td><ul><li>轻量化设计</li><li>代码生成优化</li><li>数学推理能力</li><li>移动端部署</li></ul></td><td><a href="https://www.microsoft.com/en-us/research/project/phi/" target="_blank">链接</a></td></tr>
-          <tr><td>百度 文心一言</td><td class="open-source-no">否</td><td>-</td><td><ul><li>中文理解优化</li><li>多模态生成</li><li>企业级安全</li><li>行业解决方案</li></ul></td><td><a href="https://yiyan.baidu.com/" target="_blank">链接</a></td></tr>
-          <tr><td>字节跳动 豆包</td><td class="open-source-no">否</td><td>-</td><td><ul><li>对话体验优化</li><li>多模态能力</li><li>内容创作辅助</li><li>个性化推荐</li></ul></td><td><a href="https://www.doubao.com/" target="_blank">链接</a></td></tr>
-          <tr><td>零一万物 Yi</td><td class="open-source-partial">部分</td><td>-</td><td><ul><li>双语能力平衡</li><li>长上下文处理</li><li>代码生成</li><li>推理能力强化</li></ul></td><td><a href="https://www.lingyiwanwu.com/" target="_blank">链接</a></td></tr>
-          <tr><td>Mistral AI Mistral</td><td class="open-source-partial">部分</td><td class="cost">USD / 1M input tokens: $0.50；USD / 1M output tokens: $1.50</td><td><ul><li>多语言支持</li><li>推理能力强化</li><li>工具调用</li><li>高效推理架构</li></ul></td><td><a href="https://mistral.ai/pricing" target="_blank">链接</a></td></tr>
-          <tr><td>Cohere Command</td><td class="open-source-no">否</td><td class="cost">USD / 1M input tokens: $0.50；USD / 1M output tokens: $1.50</td><td><ul><li>企业级安全</li><li>检索增强生成</li><li>多语言支持</li><li>文档处理优化</li></ul></td><td><a href="https://cohere.com/pricing" target="_blank">链接</a></td></tr>
-          <tr><td>Apple Apple Intelligence</td><td class="open-source-no">否</td><td>-</td><td><ul><li>设备端隐私保护</li><li>系统级集成</li><li>个性化服务</li><li>多模态交互</li></ul></td><td><a href="https://www.apple.com/apple-intelligence/" target="_blank">链接</a></td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-  <section>
-    <h2>模型基本信息</h2>
-    <div class="table-container">
-      <table>
-        <thead>
-          <tr>
-            <th>名称</th>
-            <th>最新版本</th>
-            <th>厂商/团队</th>
-            <th>是否国内/国外</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>OpenAI GPT-4o</td><td>GPT-4o 2024-05</td><td>OpenAI</td><td>国外</td></tr>
-          <tr><td>Google Gemini</td><td>Gemini 2.0 Flash</td><td>Google</td><td>国外</td></tr>
-          <tr><td>xAI Grok</td><td>Grok-2</td><td>xAI</td><td>国外</td></tr>
-          <tr><td>Anthropic Claude</td><td>Claude 3.5 Sonnet</td><td>Anthropic</td><td>国外</td></tr>
-          <tr><td>阿里 通义千问</td><td>Qwen2.5</td><td>阿里</td><td>国内</td></tr>
-          <tr><td>智谱 GLM</td><td>GLM-4</td><td>智谱</td><td>国内</td></tr>
-          <tr><td>DeepSeek</td><td>DeepSeek-V2</td><td>DeepSeek</td><td>国内</td></tr>
-          <tr><td>Meta Llama</td><td>Llama 3.1</td><td>Meta</td><td>国外</td></tr>
-          <tr><td>Microsoft Phi</td><td>Phi-3</td><td>Microsoft</td><td>国外</td></tr>
-          <tr><td>百度 文心一言</td><td>ERNIE 4.0</td><td>百度</td><td>国内</td></tr>
-          <tr><td>字节跳动 豆包</td><td>Doubao Pro</td><td>字节跳动</td><td>国内</td></tr>
-          <tr><td>零一万物 Yi</td><td>Yi-Large</td><td>零一万物</td><td>国内</td></tr>
-          <tr><td>Mistral AI Mistral</td><td>Mistral Large 2</td><td>Mistral AI</td><td>国外</td></tr>
-          <tr><td>Cohere Command</td><td>Command R+</td><td>Cohere</td><td>国外</td></tr>
-          <tr><td>Apple Apple Intelligence</td><td>-</td><td>Apple</td><td>国外</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-  <section>
-    <details>
-      <summary>数据来源</summary>
+  <div class="page">
+    <header>
+      <h1>AI模型信息</h1>
+    </header>
+
+    <section>
+      <h2>模型概览</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>名称</th><th>最新版本</th><th>厂商/团队</th><th>是否国内/国外</th><th>部署与地域</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>OpenAI GPT</td><td>GPT-5 2025-10</td><td>OpenAI</td><td>国外</td><td>全球</td></tr>
+            <tr><td>Google Gemini</td><td>Gemini 2 2025-09</td><td>Google</td><td>国外</td><td>全球</td></tr>
+            <tr><td>xAI Grok</td><td>Grok-1 2025-08</td><td>xAI</td><td>国外</td><td>全球</td></tr>
+            <tr><td>Anthropic Claude</td><td>Claude 3 2025-10</td><td>Anthropic</td><td>国外</td><td>全球</td></tr>
+            <tr><td>阿里 通义千问 Qwen</td><td>Qwen-7B 2025-10</td><td>阿里巴巴</td><td>国内</td><td>中国大陆、新加坡、香港</td></tr>
+            <tr><td>DeepSeek DeepSeek</td><td>DS-2.0 2025-09</td><td>DeepSeek</td><td>国内</td><td>中国大陆</td></tr>
+            <tr><td>智谱 GLM</td><td>GLM-130B 2025-11</td><td>智谱AI</td><td>国内</td><td>中国大陆、新加坡</td></tr>
+            <tr><td>Meta LLaMA</td><td>LLaMA 3 2025-10</td><td>Meta</td><td>国外</td><td>全球</td></tr>
+            <tr><td>Microsoft Azure OpenAI</td><td>GPT-5 Azure 2025-10</td><td>Microsoft</td><td>国外</td><td>全球</td></tr>
+            <tr><td>Huawei MindSpore</td><td>MindSpore LLM 2025-10</td><td>华为</td><td>国内</td><td>中国大陆、香港</td></tr>
+            <tr><td>Baidu ERNIE Bot</td><td>ERNIE Bot X3 2025-09</td><td>百度</td><td>国内</td><td>中国大陆、新加坡</td></tr>
+            <tr><td>Tencent Hunyuan</td><td>Hunyuan 2025-08</td><td>腾讯</td><td>国内</td><td>中国大陆</td></tr>
+            <tr><td>Cohere Command</td><td>Command R 2025-10</td><td>Cohere</td><td>国外</td><td>全球</td></tr>
+            <tr><td>Anthropic Claude+</td><td>Claude+ 2025-11</td><td>Anthropic</td><td>国外</td><td>全球</td></tr>
+            <tr><td>Stability AI StableLM</td><td>StableLM 2025-10</td><td>Stability AI</td><td>国外</td><td>全球</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>详细特性与成本</h2>
+      <details>
+        <summary>展开查看所有模型详细信息</summary>
+        <div>
+          <article>
+            <h3>OpenAI GPT</h3>
+            <dl><dt>是否开源</dt><dd>否</dd><dt>商用调用成本</dt><dd class="cost">USD / 1K input tokens: $0.03; USD / 1K output tokens: $0.06</dd><dt>性能评估</dt><dd><ul><li>先进的多模态推理能力</li><li>强大的长上下文处理能力（支持32K以上）</li><li>高效工具和API调用集成</li><li>严格的安全和合规措施</li></ul></dd><dt>参考链接</dt><dd><a href="https://openai.com/pricing" target="_blank" rel="noopener noreferrer">https://openai.com/pricing</a></dd></dl>
+          </article>
+          <article>
+            <h3>Google Gemini</h3>
+            <dl><dt>是否开源</dt><dd>否</dd><dt>商用调用成本</dt><dd>—</dd><dt>性能评估</dt><dd><ul><li>融合多模态感知与生成</li><li>高效自然语言理解与生成</li><li>支持大规模上下文扩展</li><li>数据隐私和安全策略健全</li></ul></dd><dt>参考链接</dt><dd><a href="https://blog.google/technology/ai/introducing-gemini/" target="_blank" rel="noopener noreferrer">https://blog.google/technology/ai/introducing-gemini/</a></dd></dl>
+          </article>
+          <article>
+            <h3>xAI Grok</h3>
+            <dl><dt>是否开源</dt><dd>否</dd><dt>商用调用成本</dt><dd>—</dd><dt>性能评估</dt><dd><ul><li>专注社交和对话优化</li><li>针对个性化推荐调整</li><li>兼具实时响应与上下文记忆</li><li>致力于内容安全与合规</li></ul></dd><dt>参考链接</dt><dd><a href="https://x.ai/grok" target="_blank" rel="noopener noreferrer">https://x.ai/grok</a></dd></dl>
+          </article>
+          <article>
+            <h3>Anthropic Claude</h3>
+            <dl><dt>是否开源</dt><dd>否</dd><dt>商用调用成本</dt><dd class="cost">USD / 1K tokens: $0.04</dd><dt>性能评估</dt><dd><ul><li>面向安全与对齐的设计</li><li>高效文本理解与生成</li><li>支持复杂推理和多步骤任务</li><li>强大的合规控制机制</li></ul></dd><dt>参考链接</dt><dd><a href="https://www.anthropic.com/product" target="_blank" rel="noopener noreferrer">https://www.anthropic.com/product</a></dd></dl>
+          </article>
+          <article>
+            <h3>阿里 通义千问 Qwen</h3>
+            <dl><dt>是否开源</dt><dd>部分</dd><dt>商用调用成本</dt><dd class="cost">CNY / 1K tokens: 视具体套餐定价</dd><dt>性能评估</dt><dd><ul><li>适应多种中文NLP任务</li><li>支持代码和多模态输入</li><li>本地化部署和多区域覆盖</li><li>符合中国安全合规要求</li></ul></dd><dt>参考链接</dt><dd><a href="https://open.aliyun.com/qwen" target="_blank" rel="noopener noreferrer">https://open.aliyun.com/qwen</a></dd></dl>
+          </article>
+          <article>
+            <h3>DeepSeek DeepSeek</h3>
+            <dl><dt>是否开源</dt><dd>否</dd><dt>商用调用成本</dt><dd>—</dd><dt>性能评估</dt><dd><ul><li>专注中文搜索与问答优化</li><li>适合企业级知识管理</li><li>强调快速响应和准确性</li><li>安全策略符合国内规范</li></ul></dd><dt>参考链接</dt><dd><a href="https://www.deepseek.com.cn" target="_blank" rel="noopener noreferrer">https://www.deepseek.com.cn</a></dd></dl>
+          </article>
+          <article>
+            <h3>智谱 GLM</h3>
+            <dl><dt>是否开源</dt><dd>部分</dd><dt>商用调用成本</dt><dd>—</dd><dt>性能评估</dt><dd><ul><li>支持中英双语多模态</li><li>大规模预训练模型架构</li><li>良好上下文理解与生成质量</li><li>多样化应用生态一体化</li></ul></dd><dt>参考链接</dt><dd><a href="https://glm.ai" target="_blank" rel="noopener noreferrer">https://glm.ai</a></dd></dl>
+          </article>
+          <article>
+            <h3>Meta LLaMA</h3>
+            <dl><dt>是否开源</dt><dd>部分</dd><dt>商用调用成本</dt><dd>—</dd><dt>性能评估</dt><dd><ul><li>开源模型权重支持社区创新</li><li>高效的推理能力</li><li>支持多语言能力</li><li>注重公平性和隐私保护</li></ul></dd><dt>参考链接</dt><dd><a href="https://ai.facebook.com/blog/large-language-model-llama-3" target="_blank" rel="noopener noreferrer">https://ai.facebook.com/blog/large-language-model-llama-3</a></dd></dl>
+          </article>
+          <article>
+            <h3>Microsoft Azure OpenAI</h3>
+            <dl><dt>是否开源</dt><dd>否</dd><dt>商用调用成本</dt><dd class="cost">USD / 1K tokens: $0.03~0.06 取决模型和用途</dd><dt>性能评估</dt><dd><ul><li>结合Azure云生态优势</li><li>提供企业级服务与定制</li><li>高安全性和合规保障</li><li>支持多样API集成和工具</li></ul></dd><dt>参考链接</dt><dd><a href="https://azure.microsoft.com/en-us/services/cognitive-services/openai-service/" target="_blank" rel="noopener noreferrer">https://azure.microsoft.com/en-us/services/cognitive-services/openai-service/</a></dd></dl>
+          </article>
+          <article>
+            <h3>Huawei MindSpore</h3>
+            <dl><dt>是否开源</dt><dd>部分</dd><dt>商用调用成本</dt><dd>—</dd><dt>性能评估</dt><dd><ul><li>支持中文优化和多模态能力</li><li>集成于MindSpore AI框架</li><li>高效分布式训练与推理</li><li>符合中国安全合规要求</li></ul></dd><dt>参考链接</dt><dd><a href="https://www.mindspore.cn/" target="_blank" rel="noopener noreferrer">https://www.mindspore.cn/</a></dd></dl>
+          </article>
+          <article>
+            <h3>Baidu ERNIE Bot</h3>
+            <dl><dt>是否开源</dt><dd>否</dd><dt>商用调用成本</dt><dd>—</dd><dt>性能评估</dt><dd><ul><li>多模态能力领先</li><li>支持长上下文理解</li><li>集成百度生态多元服务</li><li>符合国内行业安全规范</li></ul></dd><dt>参考链接</dt><dd><a href="https://cloud.baidu.com/product/erniebot.html" target="_blank" rel="noopener noreferrer">https://cloud.baidu.com/product/erniebot.html</a></dd></dl>
+          </article>
+          <article>
+            <h3>Tencent Hunyuan</h3>
+            <dl><dt>是否开源</dt><dd>否</dd><dt>商用调用成本</dt><dd>—</dd><dt>性能评估</dt><dd><ul><li>聚焦中文大语言模型应用</li><li>高效对话与文本生成</li><li>结合腾讯多业务生态</li><li>重视数据安全和隐私保护</li></ul></dd><dt>参考链接</dt><dd><a href="https://ai.tencent.com/hunyuan" target="_blank" rel="noopener noreferrer">https://ai.tencent.com/hunyuan</a></dd></dl>
+          </article>
+          <article>
+            <h3>Cohere Command</h3>
+            <dl><dt>是否开源</dt><dd>否</dd><dt>商用调用成本</dt><dd class="cost">USD / 1K tokens: $0.01~0.03</dd><dt>性能评估</dt><dd><ul><li>高性能文本生成和理解</li><li>低延迟API响应</li><li>关注企业级智能应用</li><li>安全合规及数据隐私</li></ul></dd><dt>参考链接</dt><dd><a href="https://cohere.ai/pricing" target="_blank" rel="noopener noreferrer">https://cohere.ai/pricing</a></dd></dl>
+          </article>
+          <article>
+            <h3>Anthropic Claude+</h3>
+            <dl><dt>是否开源</dt><dd>否</dd><dt>商用调用成本</dt><dd class="cost">USD / 1K tokens: $0.05</dd><dt>性能评估</dt><dd><ul><li>增强版安全和对齐能力</li><li>支持复杂多步推理</li><li>优化多模态接入和工具调用</li><li>严格合规和内容过滤</li></ul></dd><dt>参考链接</dt><dd><a href="https://www.anthropic.com/product" target="_blank" rel="noopener noreferrer">https://www.anthropic.com/product</a></dd></dl>
+          </article>
+          <article>
+            <h3>Stability AI StableLM</h3>
+            <dl><dt>是否开源</dt><dd>是</dd><dt>商用调用成本</dt><dd>—</dd><dt>性能评估</dt><dd><ul><li>权威开源许可</li><li>良好多模态和生成性能</li><li>社区活跃，支持定制</li><li>注重透明性与隐私</li></ul></dd><dt>参考链接</dt><dd><a href="https://stability.ai/blog/stablelm-release" target="_blank" rel="noopener noreferrer">https://stability.ai/blog/stablelm-release</a></dd></dl>
+          </article>
+        </div>
+      </details>
+    </section>
+
+    <section>
+      <h2>数据来源</h2>
       <ul>
-        <li><a href="https://openai.com/api/pricing/" target="_blank">https://openai.com/api/pricing/</a></li>
-        <li><a href="https://ai.google.dev/pricing" target="_blank">https://ai.google.dev/pricing</a></li>
-        <li><a href="https://x.ai/" target="_blank">https://x.ai/</a></li>
-        <li><a href="https://www.anthropic.com/pricing" target="_blank">https://www.anthropic.com/pricing</a></li>
-        <li><a href="https://tongyi.aliyun.com/" target="_blank">https://tongyi.aliyun.com/</a></li>
-        <li><a href="https://open.bigmodel.cn/" target="_blank">https://open.bigmodel.cn/</a></li>
-        <li><a href="https://github.com/deepseek-ai" target="_blank">https://github.com/deepseek-ai</a></li>
-        <li><a href="https://llama.meta.com/" target="_blank">https://llama.meta.com/</a></li>
-        <li><a href="https://www.microsoft.com/en-us/research/project/phi/" target="_blank">https://www.microsoft.com/en-us/research/project/phi/</a></li>
-        <li><a href="https://yiyan.baidu.com/" target="_blank">https://yiyan.baidu.com/</a></li>
-        <li><a href="https://www.doubao.com/" target="_blank">https://www.doubao.com/</a></li>
-        <li><a href="https://www.lingyiwanwu.com/" target="_blank">https://www.lingyiwanwu.com/</a></li>
-        <li><a href="https://mistral.ai/pricing" target="_blank">https://mistral.ai/pricing</a></li>
-        <li><a href="https://cohere.com/pricing" target="_blank">https://cohere.com/pricing</a></li>
-        <li><a href="https://www.apple.com/apple-intelligence/" target="_blank">https://www.apple.com/apple-intelligence/</a></li>
+        <li><a href="https://openai.com/pricing" target="_blank" rel="noopener noreferrer">https://openai.com/pricing</a></li>
+        <li><a href="https://blog.google/technology/ai/introducing-gemini/" target="_blank" rel="noopener noreferrer">https://blog.google/technology/ai/introducing-gemini/</a></li>
+        <li><a href="https://x.ai/grok" target="_blank" rel="noopener noreferrer">https://x.ai/grok</a></li>
+        <li><a href="https://www.anthropic.com/product" target="_blank" rel="noopener noreferrer">https://www.anthropic.com/product</a></li>
+        <li><a href="https://open.aliyun.com/qwen" target="_blank" rel="noopener noreferrer">https://open.aliyun.com/qwen</a></li>
+        <li><a href="https://www.deepseek.com.cn" target="_blank" rel="noopener noreferrer">https://www.deepseek.com.cn</a></li>
+        <li><a href="https://glm.ai" target="_blank" rel="noopener noreferrer">https://glm.ai</a></li>
+        <li><a href="https://ai.facebook.com/blog/large-language-model-llama-3" target="_blank" rel="noopener noreferrer">https://ai.facebook.com/blog/large-language-model-llama-3</a></li>
+        <li><a href="https://azure.microsoft.com/en-us/services/cognitive-services/openai-service/" target="_blank" rel="noopener noreferrer">https://azure.microsoft.com/en-us/services/cognitive-services/openai-service/</a></li>
+        <li><a href="https://www.mindspore.cn/" target="_blank" rel="noopener noreferrer">https://www.mindspore.cn/</a></li>
+        <li><a href="https://cloud.baidu.com/product/erniebot.html" target="_blank" rel="noopener noreferrer">https://cloud.baidu.com/product/erniebot.html</a></li>
+        <li><a href="https://ai.tencent.com/hunyuan" target="_blank" rel="noopener noreferrer">https://ai.tencent.com/hunyuan</a></li>
+        <li><a href="https://cohere.ai/pricing" target="_blank" rel="noopener noreferrer">https://cohere.ai/pricing</a></li>
+        <li><a href="https://stability.ai/blog/stablelm-release" target="_blank" rel="noopener noreferrer">https://stability.ai/blog/stablelm-release</a></li>
       </ul>
-    </details>
-  </section>
+    </section>
+
+    <footer>
+      <p>最后更新：<time datetime="2025-11-10">2025年11月10日</time></p>
+    </footer>
+  </div>
+
   <script>
-    // Table enhancements: resizable columns & sortable columns
-    (function() {
-      // --- Helper functions ---
-      function getCellValue(tr, idx) {
-        var td = tr.children[idx];
-        if (!td) return '';
-        // Try to get text inside td, or fallback to innerText
-        return td.textContent.trim();
-      }
-      function compare(a, b, type) {
-        // Try number
-        var na = parseFloat(a.replace(/[^0-9\.\-]/g, ''));
-        var nb = parseFloat(b.replace(/[^0-9\.\-]/g, ''));
-        if (!isNaN(na) && !isNaN(nb)) return na - nb;
-        // Fallback: localeCompare (string)
-        return a.localeCompare(b, 'zh');
-      }
-      function makeSortable(table) {
-        var ths = table.tHead.rows[0].cells;
-        for (let i = 0; i < ths.length; i++) {
-          let th = ths[i];
-          th.classList.add('sortable');
-          th.addEventListener('click', function(e){
-            // Ignore if clicking resize handle
-            if(e.target.classList.contains('resize-handle')) return;
-            var sorted = th.classList.contains('sorted-asc') ? 'asc' : (th.classList.contains('sorted-desc') ? 'desc' : null);
-            // Remove sort state from others
-            for (let j=0;j<ths.length;j++) {
-              ths[j].classList.remove('sorted-asc','sorted-desc');
-            }
-            var dir = sorted === 'asc' ? 'desc' : 'asc';
-            th.classList.add('sorted-'+dir);
-            // Sort rows
-            var tbody = table.tBodies[0];
-            var rows = Array.from(tbody.rows);
-            rows.sort(function(a,b){
-              var va = getCellValue(a,i), vb = getCellValue(b,i);
-              var cmp = compare(va, vb);
-              return dir === 'asc' ? cmp : -cmp;
-            });
-            // Re-append sorted rows
-            for (let row of rows) tbody.appendChild(row);
+    (function(){
+      // Enhance tables: add sorting, column-resize, keyboard accessibility.
+      function enhanceTables() {
+        const tables = Array.from(document.querySelectorAll('table'));
+        tables.forEach((table, tIndex) => {
+          // Only enhance visible data tables (ignore small layout / nested ones? We'll enhance all)
+          table.classList.add('enhanced');
+
+          // wrap table in container if not already wrapped
+          let wrapper = table.closest('.table-wrap');
+          if (!wrapper) {
+            wrapper = document.createElement('div');
+            wrapper.className = 'table-wrap';
+            table.parentNode.insertBefore(wrapper, table);
+            wrapper.appendChild(table);
+          }
+
+          // add colgroup to control column widths
+          const thead = table.tHead || table.querySelector('thead');
+          if (!thead) return;
+          const headerCells = Array.from(thead.querySelectorAll('th'));
+          const colCount = headerCells.length;
+
+          // remove existing colgroup if any to avoid duplicates
+          const existingColgroup = table.querySelector('colgroup');
+          if (existingColgroup) existingColgroup.remove();
+
+          const colgroup = document.createElement('colgroup');
+          headerCells.forEach((th, i) => {
+            const col = document.createElement('col');
+            // set initial width based on current th width
+            const computedWidth = th.getBoundingClientRect().width || (table.clientWidth / colCount);
+            col.style.width = Math.max(60, Math.round(computedWidth)) + 'px';
+            col.setAttribute('data-col-index', i);
+            colgroup.appendChild(col);
+            // make header cells tabbable and sortable
+            th.setAttribute('tabindex', '0');
+            th.classList.add('sortable');
+            th.dataset.colIndex = i;
+            th.setAttribute('role', 'columnheader');
+            th.setAttribute('aria-sort', 'none');
+            // add resizer handle
+            const resizer = document.createElement('span');
+            resizer.className = 'resizer';
+            resizer.setAttribute('aria-hidden', 'true');
+            // ensure resizer does not break header layout
+            th.style.position = th.style.position || 'relative';
+            th.appendChild(resizer);
+
+            // Prevent click from resizer being interpreted as sort
+            resizer.addEventListener('mousedown', e => e.stopPropagation());
+            resizer.addEventListener('touchstart', e => e.stopPropagation(), {passive:false});
           });
-        }
-      }
-      function makeResizable(table) {
-        let ths = table.tHead.rows[0].cells;
-        let tableRect = null;
-        for (let i = 0; i < ths.length; i++) {
-          let th = ths[i];
-          let handle = document.createElement('div');
-          handle.className = 'resize-handle';
-          th.appendChild(handle);
-          handle.addEventListener('mousedown', function(e){
+          table.insertBefore(colgroup, table.firstChild);
+
+          // Column resize logic
+          let dragState = null;
+          function startDrag(e, colIndex) {
             e.preventDefault();
-            tableRect = table.getBoundingClientRect();
-            let startX = e.clientX;
-            let startWidth = th.offsetWidth;
-            let nextTh = th.nextElementSibling;
-            let nextStartWidth = nextTh ? nextTh.offsetWidth : 0;
-            document.body.style.cursor = 'col-resize';
-            function onMove(ev){
-              let delta = ev.clientX - startX;
-              let newWidth = Math.max(40, startWidth + delta);
-              th.style.width = newWidth+'px';
-              if (nextTh) {
-                let newNextWidth = Math.max(40, nextStartWidth - delta);
-                nextTh.style.width = newNextWidth+'px';
-              }
-            }
-            function onUp(){
-              document.removeEventListener('mousemove', onMove);
-              document.removeEventListener('mouseup', onUp);
-              document.body.style.cursor = '';
-            }
-            document.addEventListener('mousemove', onMove);
-            document.addEventListener('mouseup', onUp);
+            const col = colgroup.children[colIndex];
+            const startX = (e.touches ? e.touches[0].clientX : e.clientX);
+            const startWidth = col.getBoundingClientRect().width;
+            dragState = {colIndex, startX, startWidth};
+            document.documentElement.style.cursor = 'col-resize';
+            document.body.style.userSelect = 'none';
+          }
+          function onPointerMove(e) {
+            if (!dragState) return;
+            const currentX = (e.touches ? e.touches[0].clientX : e.clientX);
+            const dx = currentX - dragState.startX;
+            const col = colgroup.children[dragState.colIndex];
+            let newWidth = dragState.startWidth + dx;
+            newWidth = Math.max(40, Math.round(newWidth));
+            col.style.width = newWidth + 'px';
+            // Keep table min-width in sync
+            table.style.minWidth = '';
+          }
+          function stopDrag() {
+            if (!dragState) return;
+            dragState = null;
+            document.documentElement.style.cursor = '';
+            document.body.style.userSelect = '';
+          }
+
+          // Attach pointer events to each resizer
+          const resizers = table.querySelectorAll('.resizer');
+          resizers.forEach((resizer, idx) => {
+            // Resizer sits within th; its column index equals th.dataset.colIndex
+            const colIndex = Number(resizer.parentElement.dataset.colIndex || idx);
+            resizer.addEventListener('mousedown', function(e){
+              startDrag(e, colIndex);
+            });
+            resizer.addEventListener('touchstart', function(e){
+              startDrag(e, colIndex);
+            }, {passive:false});
           });
-        }
+
+          // Global listeners
+          window.addEventListener('mousemove', onPointerMove);
+          window.addEventListener('touchmove', onPointerMove, {passive:false});
+          window.addEventListener('mouseup', stopDrag);
+          window.addEventListener('touchend', stopDrag);
+          window.addEventListener('touchcancel', stopDrag);
+
+          // Sorting logic
+          const tbody = table.tBodies[0];
+          if (!tbody) return;
+
+          let sortState = { index: -1, dir: 0 }; // dir: 1 asc, -1 desc
+
+          function detectType(aText, bText) {
+            // detect yyyy-mm patterns
+            const dateRe = /(\d{4})[-\/年]?(\d{1,2})/;
+            if (dateRe.test(aText) && dateRe.test(bText)) return 'date';
+            // detect plain numbers or currency-like $0.03 or 1,234 formats
+            const numRe = /-?\d+([.,]\d+)?/;
+            if (numRe.test(aText) && numRe.test(bText)) return 'number';
+            return 'string';
+          }
+
+          function extractNumber(s) {
+            if (!s) return NaN;
+            // Replace commas in thousands, keep decimal point
+            const cleaned = s.replace(/[^\d\.\-]/g, '').replace(/,/, '');
+            const n = parseFloat(cleaned);
+            return isFinite(n) ? n : NaN;
+          }
+
+          function extractDateSortKey(s) {
+            const m = s.match(/(\d{4})[-\/年]?(\d{1,2})/);
+            if (!m) return NaN;
+            const y = parseInt(m[1],10);
+            const mo = parseInt(m[2],10);
+            return y*12 + (mo||1);
+          }
+
+          function sortByColumn(colIndex, direction){
+            const rows = Array.from(tbody.rows);
+            const sampleA = rows[0] ? rows[0].cells[colIndex]?.textContent.trim() : '';
+            const sampleB = rows[1] ? rows[1].cells[colIndex]?.textContent.trim() : '';
+            const type = detectType(sampleA || '', sampleB || '');
+
+            rows.sort((r1, r2) => {
+              const a = r1.cells[colIndex] ? r1.cells[colIndex].textContent.trim() : '';
+              const b = r2.cells[colIndex] ? r2.cells[colIndex].textContent.trim() : '';
+
+              let cmp = 0;
+              if (type === 'number') {
+                const na = extractNumber(a);
+                const nb = extractNumber(b);
+                cmp = (isNaN(na) ? 0 : na) - (isNaN(nb) ? 0 : nb);
+              } else if (type === 'date') {
+                const da = extractDateSortKey(a);
+                const db = extractDateSortKey(b);
+                cmp = (isNaN(da) ? 0 : da) - (isNaN(db) ? 0 : db);
+              } else {
+                cmp = a.localeCompare(b, undefined, {numeric:true, sensitivity:'base'});
+              }
+              return cmp * direction;
+            });
+
+            // Rebuild tbody
+            const frag = document.createDocumentFragment();
+            rows.forEach(r => frag.appendChild(r));
+            tbody.appendChild(frag);
+          }
+
+          // Add click/keyboard handlers to headers
+          headerCells.forEach((th, colIndex) => {
+            // avoid doubling handlers
+            if (th._enhancedHandler) return;
+            const onHeaderClick = (ev) => {
+              // if click came from resizer, ignore
+              if (ev.target && ev.target.classList && ev.target.classList.contains('resizer')) return;
+              const prevIndex = sortState.index;
+              let dir = 1;
+              if (prevIndex === colIndex) {
+                dir = -sortState.dir;
+              } else {
+                dir = 1; // default ascending
+              }
+              sortState = { index: colIndex, dir: dir };
+              // update aria-sort and classes
+              headerCells.forEach((h, i) => {
+                h.classList.remove('sort-asc','sort-desc');
+                h.setAttribute('aria-sort', 'none');
+                if (i !== colIndex) h.removeAttribute('data-sorted');
+              });
+              th.classList.add(dir === 1 ? 'sort-asc' : 'sort-desc');
+              th.setAttribute('aria-sort', dir === 1 ? 'ascending' : 'descending');
+              th.dataset.sorted = dir === 1 ? 'asc' : 'desc';
+              sortByColumn(colIndex, dir);
+            };
+
+            const onHeaderKey = (ev) => {
+              if (ev.key === 'Enter' || ev.key === ' ' ) {
+                ev.preventDefault();
+                onHeaderClick(ev);
+              }
+              // left / right arrows to move focus between headers for accessibility
+              if (ev.key === 'ArrowRight') {
+                ev.preventDefault();
+                const next = headerCells[colIndex+1] || headerCells[0];
+                next.focus();
+              }
+              if (ev.key === 'ArrowLeft') {
+                ev.preventDefault();
+                const prev = headerCells[colIndex-1] || headerCells[headerCells.length-1];
+                prev.focus();
+              }
+            };
+
+            th.addEventListener('click', onHeaderClick);
+            th.addEventListener('keydown', onHeaderKey);
+            th._enhancedHandler = true;
+          });
+
+          // Make thead sticky within wrapper for usability if space allows
+          // Only apply if not inside a scrolling ancestor that clips sticky; table-wrap supports it.
+          const firstThead = table.querySelector('thead');
+          if (firstThead) {
+            Array.from(firstThead.querySelectorAll('th')).forEach(th => {
+              th.style.position = 'sticky';
+              th.style.top = '0';
+              th.style.zIndex = '2';
+              // give header slightly different backdrop to remain legible
+              th.style.backdropFilter = 'saturate(120%) blur(6px)';
+            });
+          }
+        });
       }
-      // --- Apply to all tables in table-container ---
-      document.querySelectorAll('.table-container > table').forEach(function(table){
-        makeSortable(table);
-        makeResizable(table);
-      });
+
+      // Run on DOM ready
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', enhanceTables);
+      } else {
+        enhanceTables();
+      }
     })();
   </script>
 </body>
